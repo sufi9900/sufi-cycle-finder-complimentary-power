@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sufi Cycle Finder — Complementary Power Dynamics and Harmony Cycles</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d1117;--bg2:#161b22;--bg3:#21262d;--bg4:#30363d;
+  --border:#30363d;--border2:#484f58;
+  --text:#e6edf3;--text2:#c9d1d9;--text3:#8b949e;
+  --green:#3fb950;--blue:#58a6ff;--orange:#f78166;--yellow:#e3b341;--purple:#bc8cff;
+  --mono:'Courier New',monospace;
+}
+body{font-family:var(--mono);background:var(--bg);color:var(--text);min-height:100vh;padding:20px}
+#app{max-width:1100px;margin:0 auto;background:var(--bg);border-radius:8px}
+.top-header{text-align:center;padding:14px 0 16px;border-bottom:1px solid var(--border);margin-bottom:16px}
+.top-title{font-size:17px;font-weight:bold;color:#FEB05D;letter-spacing:2px;text-transform:uppercase;margin-bottom:4px}
+.top-author{font-size:12px;color:#F7B980;letter-spacing:1px;margin-bottom:2px}
+.top-email{font-size:11px;color:#F7B980;opacity:.85}
+.branding{margin-bottom:14px}
+.branding h1{font-size:20px;font-weight:bold;color:var(--blue);letter-spacing:2px;text-transform:uppercase;margin-bottom:3px}
+.branding .tagline{font-size:11px;color:var(--text3);letter-spacing:1px}
+.formula-bar{background:#1e1800;border:1px solid #FEB05D55;border-radius:5px;padding:9px 16px;margin-bottom:14px;display:none;animation:fadeIn .2s ease}
+.formula-bar .f-main{color:#FEB05D;font-size:14px;font-weight:bold;letter-spacing:1px}
+.formula-bar .f-label{color:#8b949e;font-size:11px;letter-spacing:1px;text-transform:uppercase;margin-right:10px}
+@keyframes fadeIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+.tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+.tab{background:var(--bg3);border:1px solid var(--border2);color:#f78166;font-family:var(--mono);font-size:11px;padding:7px 16px;cursor:pointer;border-radius:4px;letter-spacing:1px;text-transform:uppercase;transition:background .15s,border-color .15s,color .15s}
+.tab:hover{background:var(--bg4);color:#ffaa99;border-color:#f78166}
+.tab.active{background:#2a1a10;border-color:#f78166;color:#f78166}
+.tab.formula-tab{color:#FEB05D;border-color:#FEB05D44}
+.tab.formula-tab:hover{border-color:#FEB05D;color:#ffcc88;background:var(--bg4)}
+.tab.formula-tab.active{background:#2a1e00;border-color:#FEB05D;color:#FEB05D}
+.panel{display:none}.panel.active{display:block}
+.row{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:4px}
+label{font-size:10px;color:var(--text3);letter-spacing:1px;text-transform:uppercase}
+input[type=text],input[type=number]{background:var(--bg2);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:13px;padding:7px 10px;border-radius:4px;width:140px;outline:none}
+input:focus{border-color:var(--orange)}
+button.primary{background:#2a1a10;border:1px solid #f78166;color:#f78166;font-family:var(--mono);font-size:11px;padding:7px 14px;border-radius:4px;cursor:pointer;letter-spacing:1px;text-transform:uppercase;transition:background .15s}
+button.primary:hover{background:#3a2010;color:#ffaa99}
+button.primary:disabled{opacity:0.5;cursor:not-allowed}
+button.sec{background:var(--bg3);border:1px solid var(--border2);color:var(--text2);font-family:var(--mono);font-size:10px;padding:5px 10px;border-radius:4px;cursor:pointer;letter-spacing:1px;text-transform:uppercase}
+button.sec:hover{border-color:var(--text3);color:var(--text)}
+button.export-btn{background:#0d2a1a;border:1px solid #3fb950;color:#3fb950;font-family:var(--mono);font-size:10px;padding:6px 12px;border-radius:4px;cursor:pointer;letter-spacing:1px;text-transform:uppercase;transition:background .15s}
+button.export-btn:hover{background:#1a4a2a}
+button.export-png{background:#1a1a30;border:1px solid #bc8cff;color:#bc8cff;font-family:var(--mono);font-size:10px;padding:6px 12px;border-radius:4px;cursor:pointer;letter-spacing:1px;text-transform:uppercase;transition:background .15s}
+button.export-png:hover{background:#2a2a50}
+.export-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.export-label{font-size:10px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-right:2px}
+.export-divider{width:1px;height:20px;background:var(--border2);margin:0 4px}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:12px;margin-bottom:12px}
+.card-title{font-size:10px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px;border-bottom:1px solid var(--border);padding-bottom:6px}
+.step{margin-bottom:6px;font-size:12px;line-height:1.6}
+.step-num{color:var(--text3);display:inline-block;width:28px;font-size:10px}
+.step-val{color:var(--green);font-weight:bold}
+.step-eq{color:var(--text2)}
+.attractor{color:var(--yellow);background:#2a2000;border:1px solid #6a5000;border-radius:3px;padding:2px 7px;font-size:11px;margin-left:6px}
+.cycle-badge{color:var(--purple);background:#1a0a2a;border:1px solid #6a3a9a;border-radius:3px;padding:2px 7px;font-size:11px}
+.fixed-badge{color:var(--green);background:#0a1f0a;border:1px solid #1a6a1a;border-radius:3px;padding:2px 7px;font-size:11px}
+canvas{width:100%;background:var(--bg3);border-radius:6px;border:1px solid var(--border);display:block}
+.log-entry{border-bottom:1px solid var(--border);padding:8px 0;font-size:11px;color:var(--text2)}
+.log-entry:last-child{border-bottom:none}
+.err{color:var(--orange);font-size:11px;margin-top:4px}
+.compare-col{flex:1;min-width:200px}
+.empty{color:var(--text3);font-size:11px;text-align:center;padding:20px}
+.stat-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.stat{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:8px 12px;flex:1;min-width:90px}
+.stat-label{font-size:9px;color:var(--text3);letter-spacing:1px;text-transform:uppercase}
+.stat-val{font-size:18px;color:var(--blue);margin-top:2px;font-weight:bold}
+.stat.min-stat{border-color:#3fb950;background:#0a1a0a}
+.stat.min-stat .stat-label{color:#3fb950}
+.stat.min-stat .stat-val{color:#3fb950}
+.node-info{background:var(--bg2);border:1px solid var(--orange);border-radius:4px;padding:8px 12px;font-size:11px;margin-top:8px;display:none}
+.graph-legend{display:flex;gap:16px;margin-top:8px;font-size:10px;color:var(--text3)}
+.legend-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.progress-bar-wrap{background:var(--bg3);border:1px solid var(--border);border-radius:4px;height:10px;margin:8px 0;overflow:hidden}
+.progress-bar-fill{height:100%;background:linear-gradient(90deg,#f78166,#e3b341);border-radius:4px;transition:width .2s}
+.ucf-summary-header{display:grid;grid-template-columns:36px 1fr 80px 80px 60px;gap:6px;padding:6px 10px;font-size:10px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;border-bottom:1px solid var(--border);margin-bottom:4px}
+.ucf-row{display:grid;grid-template-columns:36px 1fr 80px 80px 60px;gap:6px;padding:7px 10px;font-size:11px;border-bottom:1px solid var(--border);align-items:center;cursor:pointer;border-radius:4px;transition:background .1s}
+.ucf-row:hover{background:var(--bg3)}
+.ucf-rank{color:var(--text3);font-size:10px}
+.ucf-cycle{color:var(--yellow);word-break:break-all;line-height:1.5}
+.ucf-min{color:var(--green);font-weight:bold}
+.ucf-len{color:var(--purple)}
+.ucf-count{color:var(--blue);font-weight:bold}
+.ucf-ns{font-size:10px;color:var(--text3);padding:4px 10px 8px 46px;word-break:break-all;display:none;line-height:1.8}
+.ucf-ns span{display:inline-block;background:var(--bg3);border:1px solid var(--border2);border-radius:3px;padding:1px 6px;margin:2px 3px;color:var(--text2)}
+.scan-status{font-size:11px;color:var(--text3);margin-bottom:6px;letter-spacing:1px}
+.ucf-top-stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.ucf-stat{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:8px 14px;flex:1;min-width:100px}
+.ucf-stat-label{font-size:9px;color:var(--text3);letter-spacing:1px;text-transform:uppercase}
+.ucf-stat-val{font-size:20px;font-weight:bold;margin-top:2px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top-header">
+    <div class="top-title">Complementary Power Dynamics and Harmony Cycles</div>
+    <div class="top-author">Invented by Abu Sufian</div>
+    <div class="top-email">research.sufi@gmail.com</div>
+  </div>
+  <div class="branding">
+    <h1>&#x2B21; Sufi Cycle Finder</h1>
+    <div class="tagline">Exploring Complementary Power Dynamics and Harmony Cycles.</div>
+  </div>
+
+  <div id="formula-bar" class="formula-bar">
+    <span class="f-label">Core Formula</span><span class="f-main">f(n) = &Sigma; d&#x1D62;^(P &minus; d&#x1D62;)</span>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('explorer')">Explorer</button>
+    <button class="tab" onclick="switchTab('compare')">Compare P1 vs P2</button>
+    <button class="tab" onclick="switchTab('ucf')">Unique Cycle Finder</button>
+    <button class="tab" onclick="switchTab('log')">Research Log</button>
+    <button class="tab formula-tab" id="formula-btn" onclick="toggleFormula()">&sum; Formula</button>
+  </div>
+
+  <div id="panel-explorer" class="panel active">
+    <div class="row">
+      <div class="field"><label>Starting n</label><input type="text" id="inp-n" value="345"></div>
+      <div class="field"><label>Power Constant P</label><input type="number" id="inp-p" value="9" min="2" max="99"></div>
+      <div class="field"><button class="primary" id="btn-compute" onclick="runExplorer()">&#9654; Compute</button></div>
+      <div class="field"><button class="sec" id="btn-stop" onclick="stopExplorer()" style="display:none">&#9634; Stop</button></div>
+    </div>
+    <div id="exp-error" class="err"></div>
+    <div id="exp-progress" style="font-size:11px;color:var(--text3);margin-top:4px;letter-spacing:1px"></div>
+    <div id="exp-stats" style="display:none">
+      <div class="stat-row" id="exp-stat-row"></div>
+      <div class="export-row" id="exp-export-row" style="display:none">
+        <span class="export-label">Export:</span>
+        <button class="export-btn" onclick="exportExplorer('csv')">&#11015; CSV</button>
+        <button class="export-btn" onclick="exportExplorer('txt')">&#11015; TXT</button>
+        <button class="export-btn" onclick="exportExplorer('json')">&#11015; JSON</button>
+        <div class="export-divider"></div>
+        <button class="export-png" onclick="exportExplorerPNG('result')">&#128247; PNG (Result)</button>
+        <button class="export-png" onclick="exportExplorerPNG('full')">&#128247; PNG (Full Page)</button>
+      </div>
+      <div class="card"><div class="card-title">Step-by-step path</div><div id="exp-steps" style="max-height:260px;overflow-y:auto"></div></div>
+      <div class="card">
+        <div class="card-title">Sequence graph <span style="font-size:10px;color:var(--text3)">(hover nodes)</span></div>
+        <canvas id="graph-canvas"></canvas>
+        <div class="graph-legend">
+          <span><span class="legend-dot" style="background:#0d1f33;border:1.5px solid #58a6ff"></span>Transient</span>
+          <span><span class="legend-dot" style="background:#1a1030;border:2px solid #bc8cff"></span>Attractor / Cycle</span>
+        </div>
+        <div id="node-info" class="node-info"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="panel-compare" class="panel">
+    <div class="row">
+      <div class="field"><label>Starting n</label><input type="text" id="cmp-n" value="345"></div>
+      <div class="field"><label>P1</label><input type="number" id="cmp-p1" value="9" min="2" max="99"></div>
+      <div class="field"><label>P2</label><input type="number" id="cmp-p2" value="10" min="2" max="99"></div>
+      <div class="field"><button class="primary" onclick="runCompare()">&#9654; Compare</button></div>
+    </div>
+    <div id="cmp-error" class="err"></div>
+    <div class="export-row" id="cmp-export-row" style="display:none">
+      <span class="export-label">Export:</span>
+      <button class="export-btn" onclick="exportCompare('csv')">&#11015; CSV</button>
+      <button class="export-btn" onclick="exportCompare('txt')">&#11015; TXT</button>
+      <button class="export-btn" onclick="exportCompare('json')">&#11015; JSON</button>
+      <div class="export-divider"></div>
+      <button class="export-png" onclick="exportComparePNG()">&#128247; PNG</button>
+    </div>
+    <div id="cmp-results" style="display:flex;gap:12px;flex-wrap:wrap"></div>
+  </div>
+
+  <div id="panel-ucf" class="panel">
+    <div class="row">
+      <div class="field"><label>Power Constant P</label><input type="number" id="ucf-p" value="9" min="2" max="99"></div>
+      <div class="field"><label>Scan n from 1 to</label><input type="number" id="ucf-max" value="500" min="10" max="100000"></div>
+      <div class="field"><button class="primary" id="ucf-btn-start" onclick="runUCF()">&#9654; Start Scan</button></div>
+      <div class="field"><button class="sec" id="ucf-btn-stop" onclick="stopUCF()" style="display:none">&#9634; Stop</button></div>
+    </div>
+    <div id="ucf-error" class="err"></div>
+    <div id="ucf-running" style="display:none">
+      <div class="scan-status" id="ucf-status">Scanning&hellip;</div>
+      <div class="progress-bar-wrap"><div class="progress-bar-fill" id="ucf-bar" style="width:0%"></div></div>
+      <div style="font-size:10px;color:var(--text3);margin-bottom:10px" id="ucf-sublabel"></div>
+    </div>
+    <div id="ucf-results" style="display:none">
+      <div class="ucf-top-stats" id="ucf-top-stats"></div>
+      <div class="export-row">
+        <span class="export-label">Export:</span>
+        <button class="export-btn" onclick="exportUCF('csv')">&#11015; CSV</button>
+        <button class="export-btn" onclick="exportUCF('txt')">&#11015; TXT</button>
+        <button class="export-btn" onclick="exportUCF('json')">&#11015; JSON</button>
+        <div class="export-divider"></div>
+        <button class="export-png" onclick="exportUCFPNG('table')">&#128247; PNG (Table)</button>
+        <button class="export-png" onclick="exportUCFPNG('full')">&#128247; PNG (Full Page)</button>
+      </div>
+      <div class="card">
+        <div class="card-title">Unique Cycles Found <span style="font-size:10px;color:var(--text3)">click row to expand Starting Ns</span></div>
+        <div class="ucf-summary-header"><div>#</div><div>Cycle values (sorted)</div><div>Min value</div><div>Cycle len</div><div>Count</div></div>
+        <div id="ucf-table"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="panel-log" class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <span style="font-size:11px;color:var(--text3)">Experiment history</span>
+      <div style="display:flex;gap:6px">
+        <button class="export-btn" onclick="exportLog('csv')">&#11015; CSV</button>
+        <button class="export-btn" onclick="exportLog('txt')">&#11015; TXT</button>
+        <button class="export-btn" onclick="exportLog('json')">&#11015; JSON</button>
+        <div class="export-divider"></div>
+        <button class="export-png" onclick="exportLogPNG()">&#128247; PNG</button>
+        <button class="sec" onclick="clearLog()">&#10005; Clear</button>
+      </div>
+    </div>
+    <div id="log-entries"><div class="empty">No experiments yet.</div></div>
+  </div>
+</div>
+
+<script>
+const log=[];
+let explorerStop=false,ucfStop=false;
+let lastExplorerResult=null,lastExplorerN='',lastExplorerP=9;
+let lastCompareResult=null,lastUCFResult=null;
+let formulaVisible=false;
+
+function toggleFormula(){
+  formulaVisible=!formulaVisible;
+  document.getElementById('formula-bar').style.display=formulaVisible?'block':'none';
+  document.getElementById('formula-btn').classList.toggle('active',formulaVisible);
+}
+
+function digits(n){return String(n).split('').map(d=>BigInt(d));}
+function applyF(cur,P_b){
+  const ds=digits(cur);
+  const parts=ds.map(d=>{const exp=P_b-d;const val=exp>0n?d**exp:(exp===0n?1n:0n);return{d,exp,val};});
+  return{parts,next:parts.reduce((a,p)=>a+p.val,0n)};
+}
+function cycleKey(cycle){return[...new Set(cycle.map(v=>v.toString()))].sort((a,b)=>BigInt(a)<BigInt(b)?-1:1).join(',');}
+function cycleMin(cycle){if(!cycle||!cycle.length)return null;return cycle.reduce((a,b)=>a<b?a:b);}
+
+async function computeAsync(nStr,P,onProgress){
+  let cur=BigInt(nStr.trim());
+  if(cur<0n)return{error:'n must be non-negative'};
+  const P_b=BigInt(P),path=[cur],seen=new Map(),steps=[];
+  seen.set(cur.toString(),0);const CHUNK=500;let i=0;
+  while(true){
+    if(explorerStop)return{stopped:true,steps,path};
+    for(let c=0;c<CHUNK;c++){
+      const{parts,next}=applyF(cur,P_b);
+      steps.push({from:cur,parts,next});path.push(next);
+      const key=next.toString();
+      if(seen.has(key)){const cs=seen.get(key);const cycle=path.slice(cs,path.length-1);return{path,steps,cycle,cycleStart:cs,isFixed:cycle.length===1,terminated:true,minVal:cycleMin(cycle)};}
+      seen.set(key,path.length-1);cur=next;i++;
+    }
+    onProgress(i);await new Promise(r=>setTimeout(r,0));
+  }
+}
+
+function computeSyncP(nStr,P,maxIter=50000){
+  let cur=BigInt(nStr);const P_b=BigInt(P),path=[cur],seen=new Map(),steps=[];
+  seen.set(cur.toString(),0);
+  for(let i=0;i<maxIter;i++){
+    const{parts,next}=applyF(cur,P_b);
+    steps.push({from:cur,parts,next});path.push(next);
+    const key=next.toString();
+    if(seen.has(key)){const cs=seen.get(key);const cycle=path.slice(cs,path.length-1);return{path,steps,cycle,cycleStart:cs,isFixed:cycle.length===1,terminated:true,minVal:cycleMin(cycle)};}
+    seen.set(key,path.length-1);cur=next;
+  }
+  return{path,steps,cycle:[],cycleStart:-1,isFixed:false,terminated:false,hitMax:true,minVal:null};
+}
+
+function makePNG(lines,graphCanvas,title,filename){
+  const W=1200,lineH=22,pad=40,headerH=100,titleH=55;
+  const c=document.createElement('canvas');
+  c.width=W;c.height=Math.max(headerH+titleH+lines.length*lineH+pad*2+(graphCanvas?graphCanvas.height+60:0)+40,500);
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='#0d1117';ctx.fillRect(0,0,W,c.height);
+  ctx.fillStyle='#161b22';ctx.fillRect(0,0,W,headerH);
+  ctx.strokeStyle='#30363d';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,headerH);ctx.lineTo(W,headerH);ctx.stroke();
+  ctx.textAlign='center';
+  ctx.fillStyle='#FEB05D';ctx.font='bold 15px Courier New';ctx.fillText('COMPLEMENTARY POWER DYNAMICS AND HARMONY CYCLES',W/2,28);
+  ctx.fillStyle='#F7B980';ctx.font='12px Courier New';ctx.fillText('Invented by Abu Sufian  |  research.sufi@gmail.com',W/2,50);
+  ctx.fillStyle='#58a6ff';ctx.font='bold 13px Courier New';ctx.fillText('SUFI CYCLE FINDER  |  f(n) = Sum di^(P - di)',W/2,76);
+  ctx.fillStyle='#21262d';ctx.fillRect(0,headerH,W,titleH);
+  ctx.fillStyle='#f78166';ctx.font='bold 12px Courier New';ctx.textAlign='left';ctx.fillText(title,pad,headerH+30);
+  ctx.fillStyle='#8b949e';ctx.font='10px Courier New';ctx.fillText('Generated: '+new Date().toLocaleString(),pad,headerH+48);
+  let y=headerH+titleH+pad;
+  lines.forEach(line=>{
+    ctx.fillStyle=line.color||'#c9d1d9';ctx.font=(line.bold?'bold ':'')+' 12px Courier New';ctx.textAlign='left';
+    const text=line.text||'';
+    ctx.fillText(ctx.measureText(text).width>W-pad*2?text.slice(0,Math.floor(text.length*(W-pad*2)/ctx.measureText(text).width)-3)+'...':text,pad,y);
+    y+=lineH;
+  });
+  if(graphCanvas){y+=10;ctx.strokeStyle='#30363d';ctx.lineWidth=1;ctx.strokeRect(pad,y,W-pad*2,graphCanvas.height);ctx.drawImage(graphCanvas,pad,y,W-pad*2,graphCanvas.height);}
+  ctx.fillStyle='#21262d';ctx.fillRect(0,c.height-28,W,28);
+  ctx.fillStyle='#6e7681';ctx.font='10px Courier New';ctx.textAlign='center';
+  ctx.fillText('Sufi Cycle Finder  |  research.sufi@gmail.com  |  Complementary Power Dynamics and Harmony Cycles',W/2,c.height-10);
+  const a=document.createElement('a');a.href=c.toDataURL('image/png');a.download=filename;a.click();
+}
+
+function dlFile(filename,data,mime){const url=URL.createObjectURL(new Blob([data],{type:mime}));const a=document.createElement('a');a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url);}
+
+function exportExplorerPNG(mode){
+  if(!lastExplorerResult)return;
+  const r=lastExplorerResult,n=lastExplorerN,P=lastExplorerP;
+  const minStr=r.minVal?r.minVal.toString():'--';
+  const lines=[
+    {text:'',color:'#333'},
+    {text:'  n = '+n+'   |   P = '+P+'   |   f(n) = Sum di^(P - di)',color:'#FEB05D',bold:true},
+    {text:'',color:'#333'},
+    {text:'  Steps           : '+r.steps.length.toLocaleString(),color:'#c9d1d9'},
+    {text:'  Attractor type  : '+(r.isFixed?'Fixed Point':'Cycle'),color:r.isFixed?'#3fb950':'#bc8cff'},
+    {text:'  Cycle length    : '+r.cycle.length,color:'#bc8cff'},
+    {text:'  Cycle minimum   : '+minStr,color:'#3fb950',bold:true},
+    {text:'  Cycle values    : '+r.cycle.map(v=>v.toString()).join(' -> '),color:'#e3b341'},
+    {text:'',color:'#333'},
+    {text:'  -- Step-by-step path (first 50 steps) --',color:'#484f58'},
+    {text:'',color:'#333'},
+  ];
+  r.steps.slice(0,50).forEach((s,i)=>{
+    const isA=i>=r.cycleStart&&r.cycleStart>=0;
+    lines.push({text:'  ['+String(i+1).padStart(3)+']  '+s.from+'  ->  '+s.parts.map(p=>p.d+'^'+p.exp).join(' + ')+'  =  '+s.next+(isA?'   [attractor]':''),color:isA?'#e3b341':'#c9d1d9'});
+  });
+  if(r.steps.length>50)lines.push({text:'  ... '+(r.steps.length-50).toLocaleString()+' more steps not shown',color:'#6e7681'});
+  makePNG(lines,(mode==='result'||mode==='full')?document.getElementById('graph-canvas'):null,'Explorer Result  --  n='+n+', P='+P,'sufi_explorer_n'+n+'_P'+P+'_'+mode+'.png');
+}
+
+function exportComparePNG(){
+  if(!lastCompareResult)return;
+  const{nStr,r1,P1,r2,P2}=lastCompareResult;
+  const lines=[
+    {text:'  n = '+nStr+'   |   f(n) = Sum di^(P - di)',color:'#FEB05D',bold:true},{text:'',color:'#333'},
+    {text:'  -- P = '+P1+' --',color:'#f78166',bold:true},
+    {text:'  '+(r1.isFixed?'Fixed':'Cycle (len '+r1.cycle.length+')')+'   Steps: '+r1.steps.length.toLocaleString()+'   Min: '+(r1.minVal||'--'),color:'#c9d1d9'},
+    {text:'  Cycle: '+r1.cycle.map(v=>v.toString()).join(' -> '),color:'#e3b341'},{text:'',color:'#333'},
+    {text:'  -- P = '+P2+' --',color:'#f78166',bold:true},
+    {text:'  '+(r2.isFixed?'Fixed':'Cycle (len '+r2.cycle.length+')')+'   Steps: '+r2.steps.length.toLocaleString()+'   Min: '+(r2.minVal||'--'),color:'#c9d1d9'},
+    {text:'  Cycle: '+r2.cycle.map(v=>v.toString()).join(' -> '),color:'#e3b341'},
+  ];
+  makePNG(lines,null,'Compare  --  n='+nStr+', P1='+P1+' vs P2='+P2,'sufi_compare_n'+nStr+'_P'+P1+'vsP'+P2+'.png');
+}
+
+function exportUCFPNG(mode){
+  if(!lastUCFResult)return;
+  const{cycleMap,P,maxN}=lastUCFResult;
+  const entries=[...cycleMap.values()].sort((a,b)=>a.minVal<b.minVal?-1:a.minVal>b.minVal?1:0);
+  const lines=[
+    {text:'  P = '+P+'   |   N Range: 1-'+maxN+'   |   Unique Cycles: '+entries.length+'   |   f(n) = Sum di^(P - di)',color:'#FEB05D',bold:true},
+    {text:'  Total Starting Ns Resolved: '+entries.reduce((s,e)=>s+e.count,0).toLocaleString(),color:'#3fb950'},
+    {text:'',color:'#333'},
+    {text:'  #    Min Value     Len    Count   Cycle Values (sorted)',color:'#8b949e',bold:true},
+    {text:'  '+'-'.repeat(90),color:'#30363d'},
+  ];
+  entries.forEach((e,i)=>{
+    const sorted=[...e.cycle].map(v=>v.toString()).sort((a,b)=>BigInt(a)<BigInt(b)?-1:1);
+    lines.push({text:'  '+String(i+1).padEnd(5)+(e.minVal?e.minVal.toString():'--').padEnd(14)+String(e.cycle.length).padEnd(7)+String(e.count).padEnd(8)+sorted.join(', '),color:i%2===0?'#c9d1d9':'#a0a8b0'});
+    if(mode==='full'){
+      const nsStr=e.ns.slice(0,40).join(', ')+(e.ns.length>40?' ... +'+(e.ns.length-40)+' more':'');
+      lines.push({text:'       Starting Ns: '+nsStr,color:'#6e7681'});
+      lines.push({text:'',color:'#333'});
+    }
+  });
+  makePNG(lines,null,'Unique Cycle Finder  --  P='+P+', N=1-'+maxN,'sufi_UCF_P'+P+'_N'+maxN+'_'+mode+'.png');
+}
+
+function exportLogPNG(){
+  if(!log.length)return;
+  const lines=[{text:'  Research Log',color:'#FEB05D',bold:true},{text:'',color:'#333'},{text:'  Time           n           P    Steps        Type     Min       Cycle',color:'#8b949e',bold:true},{text:'  '+'-'.repeat(90),color:'#30363d'}];
+  log.slice(0,60).forEach(e=>{lines.push({text:'  '+e.time.padEnd(16)+String(e.n).padEnd(12)+String(e.P).padEnd(5)+String(e.steps).padEnd(13)+(e.isFixed?'Fixed':'Cycle').padEnd(9)+String(e.minVal).padEnd(10)+e.cycle.slice(0,3).join('->')+(e.cycle.length>3?'...':''),color:'#c9d1d9'});});
+  if(log.length>60)lines.push({text:'  ... '+(log.length-60)+' more entries',color:'#6e7681'});
+  makePNG(lines,null,'Research Log  --  '+log.length+' experiments','sufi_log_'+Date.now()+'.png');
+}
+
+function stopExplorer(){explorerStop=true;}
+async function runExplorer(){
+  const nStr=document.getElementById('inp-n').value.trim();
+  const P=parseInt(document.getElementById('inp-p').value);
+  const errEl=document.getElementById('exp-error'),progEl=document.getElementById('exp-progress');
+  errEl.textContent='';progEl.textContent='';
+  if(!/^\d+$/.test(nStr)){errEl.textContent='n must be a non-negative integer';return;}
+  if(isNaN(P)||P<2){errEl.textContent='P must be >= 2';return;}
+  explorerStop=false;
+  document.getElementById('btn-compute').disabled=true;
+  document.getElementById('btn-stop').style.display='inline-block';
+  document.getElementById('exp-stats').style.display='none';
+  document.getElementById('exp-export-row').style.display='none';
+  const result=await computeAsync(nStr,P,iter=>{progEl.textContent='Running... '+iter.toLocaleString()+' iterations';});
+  document.getElementById('btn-compute').disabled=false;
+  document.getElementById('btn-stop').style.display='none';progEl.textContent='';
+  if(result.error){errEl.textContent=result.error;return;}
+  if(result.stopped){errEl.textContent='Stopped at '+result.steps.length.toLocaleString()+' iterations.';return;}
+  lastExplorerResult=result;lastExplorerN=nStr;lastExplorerP=P;
+  document.getElementById('exp-stats').style.display='block';
+  document.getElementById('exp-export-row').style.display='flex';
+  renderStats(result,document.getElementById('exp-stat-row'));
+  renderSteps(result.steps,result.cycleStart,document.getElementById('exp-steps'));
+  setTimeout(()=>{drawGraph(result,'graph-canvas');setupHover('graph-canvas','node-info');},60);
+  addLog(nStr,P,result);
+}
+
+function renderSteps(steps,cycleStart,container){
+  container.innerHTML='';
+  steps.slice(0,1000).forEach((s,i)=>{
+    const isA=i>=cycleStart&&cycleStart>=0;
+    const div=document.createElement('div');div.className='step';
+    div.innerHTML='<span class="step-num">['+( i+1)+']</span><span class="step-val">'+s.from+'</span><span style="color:#8b949e"> -> </span><span class="step-eq">'+s.parts.map(p=>p.d+'^'+p.exp).join(' + ')+' = </span><span class="step-val">'+s.next+'</span>'+(isA?'<span class="attractor">attractor</span>':'');
+    container.appendChild(div);
+  });
+  if(steps.length>1000){const nd=document.createElement('div');nd.style.cssText='color:#8b949e;font-size:10px;padding:6px 0;';nd.textContent='... '+(steps.length-1000).toLocaleString()+' more steps';container.appendChild(nd);}
+}
+
+function renderStats(result,container){
+  const{steps,cycle,isFixed,minVal}=result;const minStr=minVal!=null?minVal.toString():'--';
+  container.innerHTML='<div class="stat"><div class="stat-label">Steps</div><div class="stat-val">'+steps.length.toLocaleString()+'</div></div><div class="stat"><div class="stat-label">Attractor</div><div class="stat-val" style="font-size:13px;color:'+(isFixed?'var(--green)':'var(--purple)')+'">'+( isFixed?'Fixed':'Cycle')+'</div></div><div class="stat"><div class="stat-label">Cycle length</div><div class="stat-val">'+cycle.length+'</div></div><div class="stat"><div class="stat-label">Cycle values</div><div class="stat-val" style="font-size:11px;color:var(--yellow)">'+cycle.slice(0,3).join(', ')+(cycle.length>3?'...':'')+'</div></div><div class="stat min-stat"><div class="stat-label">Cycle minimum</div><div class="stat-val">'+minStr+'</div></div>';
+}
+
+function runCompare(){
+  const nStr=document.getElementById('cmp-n').value.trim();
+  const P1=parseInt(document.getElementById('cmp-p1').value),P2=parseInt(document.getElementById('cmp-p2').value);
+  const errEl=document.getElementById('cmp-error');errEl.textContent='';
+  if(!/^\d+$/.test(nStr)){errEl.textContent='n must be a non-negative integer';return;}
+  if(isNaN(P1)||P1<2||isNaN(P2)||P2<2){errEl.textContent='P must be >= 2';return;}
+  const r1=computeSyncP(nStr,P1),r2=computeSyncP(nStr,P2);
+  lastCompareResult={nStr,r1,P1,r2,P2};
+  const container=document.getElementById('cmp-results');container.innerHTML='';
+  document.getElementById('cmp-export-row').style.display='flex';
+  [{r:r1,P:P1},{r:r2,P:P2}].forEach(({r,P})=>{
+    const col=document.createElement('div');col.className='compare-col';
+    const badge=r.isFixed?'<span class="fixed-badge">Fixed point</span>':r.hitMax?'<span style="color:#f78166;font-size:11px">limit reached</span>':'<span class="cycle-badge">cycle (len '+r.cycle.length+')</span>';
+    const minStr=r.minVal?'<div style="color:#8b949e;margin-bottom:4px">Min: <span style="color:#3fb950;font-weight:bold">'+r.minVal+'</span></div>':'';
+    col.innerHTML='<div style="font-size:11px;color:var(--orange);margin-bottom:8px;text-align:center;letter-spacing:1px">P = '+P+'</div><div class="card" style="font-size:11px"><div style="margin-bottom:6px">'+badge+'</div><div style="color:#8b949e;margin-bottom:4px">Steps: <span style="color:#c9d1d9">'+r.steps.length.toLocaleString()+'</span></div>'+minStr+'<div style="color:#8b949e;margin-bottom:8px">Attractor: <span style="color:#e3b341">'+(r.cycle.length?r.cycle.join(' -> '):'n/a')+'</span></div><div id="cmp-steps-'+P+'" style="max-height:200px;overflow-y:auto"></div></div>';
+    container.appendChild(col);
+    renderSteps(r.steps,r.cycleStart,col.querySelector('#cmp-steps-'+P));
+    if(r.terminated)addLog(nStr,P,r);
+  });
+}
+
+async function runUCF(){
+  const P=parseInt(document.getElementById('ucf-p').value);
+  const maxN=parseInt(document.getElementById('ucf-max').value);
+  const errEl=document.getElementById('ucf-error');errEl.textContent='';
+  if(isNaN(P)||P<2){errEl.textContent='P must be >= 2';return;}
+  if(isNaN(maxN)||maxN<10){errEl.textContent='Max N must be >= 10';return;}
+  ucfStop=false;lastUCFResult=null;
+  document.getElementById('ucf-btn-start').disabled=true;
+  document.getElementById('ucf-btn-stop').style.display='inline-block';
+  document.getElementById('ucf-running').style.display='block';
+  document.getElementById('ucf-results').style.display='none';
+  const cycleMap=new Map();const BATCH=10;
+  for(let n=1;n<=maxN;n+=BATCH){
+    if(ucfStop)break;
+    for(let k=n;k<Math.min(n+BATCH,maxN+1);k++){
+      const res=computeSyncP(String(k),P);
+      if(res.terminated&&res.cycle.length>0){
+        const key=cycleKey(res.cycle);
+        if(!cycleMap.has(key))cycleMap.set(key,{cycle:res.cycle,minVal:res.minVal,count:0,ns:[]});
+        const e=cycleMap.get(key);e.count++;e.ns.push(k);
+      }
+    }
+    const pct=Math.min(100,Math.round((n+BATCH-1)/maxN*100));
+    document.getElementById('ucf-bar').style.width=pct+'%';
+    document.getElementById('ucf-status').textContent='Scanning n = '+Math.min(n+BATCH-1,maxN)+' / '+maxN+' ... found '+cycleMap.size+' unique cycle'+(cycleMap.size!==1?'s':'');
+    document.getElementById('ucf-sublabel').textContent='P = '+P+'  |  progress '+pct+'%';
+    await new Promise(r=>setTimeout(r,0));
+  }
+  document.getElementById('ucf-btn-start').disabled=false;
+  document.getElementById('ucf-btn-stop').style.display='none';
+  document.getElementById('ucf-running').style.display='none';
+  lastUCFResult={cycleMap,P,maxN};
+  renderUCFResults(cycleMap,P,maxN);
+}
+function stopUCF(){ucfStop=true;}
+
+function renderUCFResults(cycleMap,P,maxN){
+  document.getElementById('ucf-results').style.display='block';
+  const entries=[...cycleMap.values()].sort((a,b)=>a.minVal<b.minVal?-1:a.minVal>b.minVal?1:0);
+  const totalNs=entries.reduce((s,e)=>s+e.count,0);
+  document.getElementById('ucf-top-stats').innerHTML='<div class="ucf-stat"><div class="ucf-stat-label">Unique Cycles</div><div class="ucf-stat-val" style="color:var(--purple)">'+entries.length+'</div></div><div class="ucf-stat"><div class="ucf-stat-label">P (Power)</div><div class="ucf-stat-val" style="color:var(--orange)">'+P+'</div></div><div class="ucf-stat"><div class="ucf-stat-label">N Range</div><div class="ucf-stat-val" style="color:var(--blue)">1-'+maxN+'</div></div><div class="ucf-stat"><div class="ucf-stat-label">Ns Resolved</div><div class="ucf-stat-val" style="color:var(--green)">'+totalNs.toLocaleString()+'</div></div>';
+  const table=document.getElementById('ucf-table');table.innerHTML='';
+  entries.forEach((e,idx)=>{
+    const sorted=[...e.cycle].map(v=>v.toString()).sort((a,b)=>BigInt(a)<BigInt(b)?-1:1);
+    const row=document.createElement('div');row.className='ucf-row';
+    row.innerHTML='<div class="ucf-rank">'+(idx+1)+'</div><div class="ucf-cycle">'+sorted.join(', ')+'</div><div class="ucf-min">'+(e.minVal?e.minVal.toString():'--')+'</div><div class="ucf-len">'+e.cycle.length+'</div><div class="ucf-count">'+e.count+'</div>';
+    const nsRow=document.createElement('div');nsRow.className='ucf-ns';nsRow.id='ucf-ns-'+idx;
+    nsRow.innerHTML=e.ns.map(n=>'<span>'+n+'</span>').join('');
+    row.onclick=()=>{const el=document.getElementById('ucf-ns-'+idx);el.style.display=el.style.display==='block'?'none':'block';};
+    table.appendChild(row);table.appendChild(nsRow);
+  });
+}
+
+function computeLayout(result,W){
+  const nodeR=26,pad=nodeR+10,{path,cycleStart}=result;
+  const allNodes=path.slice(0,Math.min(path.length,24));
+  const transient=cycleStart>=0?allNodes.slice(0,cycleStart):allNodes;
+  const cycle=cycleStart>=0?allNodes.slice(cycleStart):[];
+  const positions=[],hasBoth=transient.length>0&&cycle.length>0;
+  let H=300;if(cycle.length>6)H=380;if(hasBoth&&transient.length>5)H=380;
+  const midX=W/2;
+  if(transient.length>0){const rowY=hasBoth?H*0.22:H*0.5;const spacing=transient.length===1?0:Math.min(100,(W-pad*2)/(transient.length-1));const startX=transient.length===1?midX:midX-(spacing*(transient.length-1))/2;transient.forEach((v,i)=>positions.push({x:startX+i*spacing,y:rowY,val:v,isTransient:true}));}
+  if(cycle.length===1){positions.push({x:midX,y:hasBoth?H*0.72:H*0.5,val:cycle[0],isTransient:false,isSelf:true});}
+  else if(cycle.length===2){const cy=hasBoth?H*0.72:H*0.5;positions.push({x:midX-70,y:cy,val:cycle[0],isTransient:false});positions.push({x:midX+70,y:cy,val:cycle[1],isTransient:false});}
+  else if(cycle.length>2){const r=Math.max(55,Math.min(Math.min((W/2)-pad-10,110),cycle.length*18));const finalCY=Math.max(r+pad,Math.min(hasBoth?H*0.68:H*0.5,H-r-pad));cycle.forEach((v,i)=>{const angle=-Math.PI/2+(2*Math.PI*i/cycle.length);positions.push({x:midX+r*Math.cos(angle),y:finalCY+r*Math.sin(angle),val:v,isTransient:false});});}
+  return{positions,H,nodeR,transientCount:transient.length,cycleCount:cycle.length};
+}
+function drawGraph(result,canvasId){
+  const canvas=document.getElementById(canvasId);if(!canvas)return;
+  const ctx=canvas.getContext('2d');const W=canvas.parentElement.clientWidth-24||580;
+  const{positions,H,nodeR,transientCount,cycleCount}=computeLayout(result,W);
+  canvas.width=W;canvas.height=H;canvas.style.height=H+'px';
+  ctx.fillStyle='#161b22';ctx.fillRect(0,0,W,H);if(!positions.length)return;
+  ctx.lineWidth=1.5;
+  for(let i=0;i<transientCount-1;i++){const a=positions[i],b=positions[i+1];ctx.strokeStyle='#3a5f8a';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();drawArrow(ctx,a.x,a.y,b.x,b.y,'#3a5f8a',nodeR);}
+  if(transientCount>0&&cycleCount>0){const a=positions[transientCount-1],b=positions[transientCount];ctx.strokeStyle='#7a6aaa';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();drawArrow(ctx,a.x,a.y,b.x,b.y,'#7a6aaa',nodeR);}
+  if(cycleCount===1&&positions[transientCount]){const p=positions[transientCount];ctx.strokeStyle='#3fb950';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(p.x+nodeR*0.85,p.y-nodeR*0.85,nodeR*0.75,0,2*Math.PI);ctx.stroke();ctx.fillStyle='#3fb950';ctx.beginPath();ctx.arc(p.x+nodeR*0.85,p.y-nodeR*0.1,4,0,2*Math.PI);ctx.fill();}
+  else if(cycleCount>=2){for(let i=0;i<cycleCount;i++){const a=positions[transientCount+i],b=positions[transientCount+(i+1)%cycleCount];ctx.strokeStyle='#5a3a8a';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();drawArrow(ctx,a.x,a.y,b.x,b.y,'#5a3a8a',nodeR);}}
+  positions.forEach((p,i)=>{
+    const isA=i>=transientCount;
+    ctx.beginPath();ctx.arc(p.x,p.y,nodeR,0,2*Math.PI);ctx.fillStyle=isA?'#1a1030':'#0d1f33';ctx.fill();
+    ctx.strokeStyle=isA?'#bc8cff':'#58a6ff';ctx.lineWidth=isA?2:1;ctx.stroke();
+    const label=p.val.toString();const fsize=label.length>6?8:label.length>4?10:label.length>2?11:13;
+    ctx.fillStyle=isA?'#bc8cff':'#58a6ff';ctx.font='bold '+fsize+'px monospace';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(label.length>8?label.slice(0,7)+'...':label,p.x,p.y);
+    ctx.fillStyle='#6e7681';ctx.font='9px monospace';ctx.fillText('['+i+']',p.x,p.y-nodeR-5);
+  });
+  canvas._nodePositions=positions;canvas._nodeR=nodeR;
+}
+function drawArrow(ctx,x1,y1,x2,y2,color,nodeR){
+  const angle=Math.atan2(y2-y1,x2-x1),r=nodeR+2,sz=7;
+  const tx=x2-r*Math.cos(angle),ty=y2-r*Math.sin(angle);
+  ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(tx,ty);
+  ctx.lineTo(tx-sz*Math.cos(angle-0.4),ty-sz*Math.sin(angle-0.4));
+  ctx.lineTo(tx-sz*Math.cos(angle+0.4),ty-sz*Math.sin(angle+0.4));
+  ctx.closePath();ctx.fill();
+}
+function setupHover(canvasId,infoId){
+  const canvas=document.getElementById(canvasId),info=document.getElementById(infoId);if(!canvas)return;
+  canvas.onmousemove=e=>{
+    const rect=canvas.getBoundingClientRect(),scale=canvas.width/rect.width;
+    const cx=(e.clientX-rect.left)*scale,cy=(e.clientY-rect.top)*scale;
+    const positions=canvas._nodePositions||[],r=canvas._nodeR||26;let hit=null;
+    positions.forEach(p=>{if(Math.hypot(cx-p.x,cy-p.y)<r+6)hit=p;});
+    if(hit){info.style.display='block';info.innerHTML='<span style="color:#8b949e">Value:</span> <span style="color:#58a6ff">'+hit.val+'</span> &nbsp; <span style="color:#8b949e">Type:</span> <span style="color:'+(hit.isTransient?'#58a6ff':'#bc8cff')+'">'+(hit.isTransient?'transient':'attractor')+'</span>';}
+    else info.style.display='none';
+  };
+}
+
+function exportExplorer(fmt){
+  if(!lastExplorerResult)return;
+  const r=lastExplorerResult,n=lastExplorerN,P=lastExplorerP;
+  const cycleStr=r.cycle.map(v=>v.toString()).join(' -> ');const minStr=r.minVal?r.minVal.toString():'--';
+  if(fmt==='json'){dlFile('sufi_explorer_n'+n+'_P'+P+'.json',JSON.stringify({tool:'Sufi Cycle Finder',formula:'f(n)=Sum di^(P-di)',n,P,steps:r.steps.length,isFixed:r.isFixed,cycleLength:r.cycle.length,cycleMinimum:minStr,cycle:r.cycle.map(v=>v.toString())},null,2),'application/json');}
+  else if(fmt==='csv'){let csv='Step,From,Expression,Result,IsAttractor\n';r.steps.forEach((s,i)=>{const isA=i>=r.cycleStart&&r.cycleStart>=0;csv+=''+(i+1)+','+s.from+',"'+s.parts.map(p=>p.d+'^'+p.exp).join('+')+'",'+s.next+','+isA+'\n';});csv+='\nN,'+n+'\nP,'+P+'\nSteps,'+r.steps.length+'\nMin,'+minStr+'\nCycle,"'+cycleStr+'"\n';dlFile('sufi_explorer_n'+n+'_P'+P+'.csv',csv,'text/csv');}
+  else{let txt='Sufi Cycle Finder | f(n)=Sum di^(P-di)\nInvented by Abu Sufian | research.sufi@gmail.com\n\nn='+n+', P='+P+' | Steps: '+r.steps.length+' | Min: '+minStr+'\nCycle: '+cycleStr+'\n\n';r.steps.forEach((s,i)=>{const isA=i>=r.cycleStart&&r.cycleStart>=0;txt+='['+( i+1)+'] '+s.from+' -> '+s.parts.map(p=>p.d+'^'+p.exp).join('+')+' = '+s.next+(isA?' [attractor]':'')+'\n';});dlFile('sufi_explorer_n'+n+'_P'+P+'.txt',txt,'text/plain');}
+}
+function exportCompare(fmt){
+  if(!lastCompareResult)return;const{nStr,r1,P1,r2,P2}=lastCompareResult;
+  if(fmt==='json'){dlFile('sufi_compare_n'+nStr+'.json',JSON.stringify({formula:'f(n)=Sum di^(P-di)',n:nStr,results:[{P:P1,steps:r1.steps.length,min:r1.minVal?.toString(),cycle:r1.cycle.map(v=>v.toString())},{P:P2,steps:r2.steps.length,min:r2.minVal?.toString(),cycle:r2.cycle.map(v=>v.toString())}]},null,2),'application/json');}
+  else if(fmt==='csv'){dlFile('sufi_compare_n'+nStr+'.csv','f(n)=Sum di^(P-di)\nn='+nStr+'\nMetric,P='+P1+',P='+P2+'\nSteps,'+r1.steps.length+','+r2.steps.length+'\nMin,'+(r1.minVal||'--')+','+(r2.minVal||'--')+'\nCycle,"'+r1.cycle.join('->')+'","'+r2.cycle.join('->')+'"\n','text/csv');}
+  else{dlFile('sufi_compare_n'+nStr+'.txt','Sufi Cycle Finder | f(n)=Sum di^(P-di)\nn='+nStr+'\nP='+P1+': '+r1.steps.length+' steps, min='+(r1.minVal||'--')+', cycle='+r1.cycle.join('->')+'\nP='+P2+': '+r2.steps.length+' steps, min='+(r2.minVal||'--')+', cycle='+r2.cycle.join('->')+'\n','text/plain');}
+}
+function exportUCF(fmt){
+  if(!lastUCFResult)return;const{cycleMap,P,maxN}=lastUCFResult;
+  const entries=[...cycleMap.values()].sort((a,b)=>a.minVal<b.minVal?-1:a.minVal>b.minVal?1:0);
+  if(fmt==='json'){dlFile('sufi_UCF_P'+P+'_N'+maxN+'.json',JSON.stringify({formula:'f(n)=Sum di^(P-di)',P,nRange:'1-'+maxN,uniqueCycles:entries.length,cycles:entries.map((e,i)=>({rank:i+1,cycleValues:e.cycle.map(v=>v.toString()),cycleMinimum:e.minVal?.toString(),cycleLength:e.cycle.length,count:e.count,startingNs:e.ns}))},null,2),'application/json');}
+  else if(fmt==='csv'){let csv='Sufi Cycle Finder | f(n)=Sum di^(P-di)\nP='+P+', N=1-'+maxN+'\nRank,Cycle,Min,Len,Count,Starting Ns\n';entries.forEach((e,i)=>{const s=[...e.cycle].map(v=>v.toString()).sort((a,b)=>BigInt(a)<BigInt(b)?-1:1);csv+=''+(i+1)+',"'+s.join('->')+'",'+( e.minVal||'--')+','+e.cycle.length+','+e.count+',"'+e.ns.join(',')+'"\n';});dlFile('sufi_UCF_P'+P+'_N'+maxN+'.csv',csv,'text/csv');}
+  else{let txt='Sufi Cycle Finder | f(n)=Sum di^(P-di)\nP='+P+' | N=1-'+maxN+' | Invented by Abu Sufian | research.sufi@gmail.com\n\n';entries.forEach((e,i)=>{const s=[...e.cycle].map(v=>v.toString()).sort((a,b)=>BigInt(a)<BigInt(b)?-1:1);txt+='['+(i+1)+'] '+s.join(' -> ')+' | min='+(e.minVal||'--')+' | len='+e.cycle.length+' | count='+e.count+'\n    Starting Ns: '+e.ns.join(', ')+'\n\n';});dlFile('sufi_UCF_P'+P+'_N'+maxN+'.txt',txt,'text/plain');}
+}
+function exportLog(fmt){
+  if(!log.length)return;
+  if(fmt==='json'){dlFile('sufi_log.json',JSON.stringify({tool:'Sufi Cycle Finder',formula:'f(n)=Sum di^(P-di)',log},null,2),'application/json');}
+  else if(fmt==='csv'){let csv='Time,n,P,Steps,Type,Min,Cycle\n';log.forEach(e=>{csv+=e.time+','+e.n+','+e.P+','+e.steps+','+(e.isFixed?'Fixed':'Cycle')+','+e.minVal+',"'+e.cycle.join('->')+'"\n';});dlFile('sufi_log.csv',csv,'text/csv');}
+  else{let txt='Sufi Cycle Finder | f(n)=Sum di^(P-di)\n\n';log.forEach(e=>{txt+='['+e.time+'] n='+e.n+' P='+e.P+' steps='+e.steps+' min='+e.minVal+' '+(e.isFixed?'fixed:'+e.cycle[0]:'cycle:'+e.cycle.join('->'))+'\n';});dlFile('sufi_log.txt',txt,'text/plain');}
+}
+function addLog(nStr,P,result){
+  log.unshift({n:nStr,P,steps:result.steps.length,isFixed:result.isFixed,cycle:result.cycle.map(x=>x.toString()),minVal:result.minVal?result.minVal.toString():'--',time:new Date().toLocaleTimeString()});
+  renderLog();
+}
+function renderLog(){
+  const el=document.getElementById('log-entries');
+  if(!log.length){el.innerHTML='<div class="empty">No experiments yet.</div>';return;}
+  el.innerHTML=log.slice(0,50).map(e=>'<div class="log-entry"><span style="color:#58a6ff">n='+e.n+'</span> <span style="color:#f78166">P='+e.P+'</span> | <span style="color:#8b949e">'+e.steps.toLocaleString()+' steps</span> | <span style="color:#e3b341">'+(e.isFixed?'fixed: '+e.cycle[0]:'cycle: '+e.cycle.join('->')+'</span> | <span style="color:#3fb950">min: '+e.minVal)+'</span><span style="float:right;color:#6e7681">'+e.time+'</span></div>').join('');
+}
+function clearLog(){log.length=0;renderLog();}
+function switchTab(name){
+  const names=['explorer','compare','ucf','log'];
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',names[i]===name));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+}
+window.addEventListener('load',()=>runExplorer());
+</script>
+</body>
+</html>
